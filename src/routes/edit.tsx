@@ -1,17 +1,19 @@
-import { createFileRoute, Link, notFound } from '@tanstack/react-router';
+import { createRoute, Link, notFound } from '@tanstack/react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { RaportForm } from '../../components/RaportForm';
-import { raportQuery, siswaQuery, waliQuery } from '../../lib/queries';
+import { RaportForm } from '../components/RaportForm';
+import { raportQuery, siswaQuery, waliQuery } from '../lib/queries';
+import { rootRoute } from './root';
 
-export const Route = createFileRoute('/_app/edit/$id')({
-  head: () => ({ meta: [{ title: 'Edit Raport' }] }),
+export const editRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/edit/$id',
   loader: async ({ context, params }) => {
     const [r] = await Promise.all([
-      context.queryClient.query(raportQuery(params.id)),
-      context.queryClient.query(siswaQuery),
-      context.queryClient.query(waliQuery),
+      context.queryClient.ensureQueryData(raportQuery(params.id)),
+      context.queryClient.ensureQueryData(siswaQuery),
+      context.queryClient.ensureQueryData(waliQuery),
     ]);
     if (!r) throw notFound();
   },
@@ -21,7 +23,7 @@ export const Route = createFileRoute('/_app/edit/$id')({
 });
 
 function Edit() {
-  const { id } = Route.useParams();
+  const { id } = editRoute.useParams();
   const { data } = useSuspenseQuery(raportQuery(id));
   if (!data) return null;
   return (

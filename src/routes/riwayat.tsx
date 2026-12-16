@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { createRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import { Download, Eye, Loader2, Pencil, Search, Trash2 } from 'lucide-react';
+import { Download, Eye, Pencil, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@project/components/ui/button';
 import { Card } from '@project/components/ui/card';
@@ -15,25 +15,27 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@project/components/ui/alert-dialog';
-import { SearchCombobox } from '../../components/SearchCombobox';
-import { raportListQuery, waliQuery } from '../../lib/queries';
-import { deleteRaport, pdfRaport } from '../../lib/raport.functions';
-import { BULAN, raportHtml, type RaportData } from '../../lib/raport-html';
+import { SearchCombobox } from '../components/SearchCombobox';
+import { raportListQuery, waliQuery } from '../lib/queries';
+import { cetakRaport, deleteRaport } from '../lib/raport.functions';
+import { rootRoute } from './root';
+import { BULAN, raportHtml, type RaportData } from '../lib/raport-html';
 
 const search = z.object({ wali: z.string().optional(), bulan: z.number().optional(), tahun: z.number().optional() });
 type R = RaportData & { id: string };
 
-export const Route = createFileRoute('/_app/riwayat')({
+export const riwayatRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/riwayat',
   validateSearch: search,
-  head: () => ({ meta: [{ title: 'Riwayat File Raport' }] }),
   loaderDeps: ({ search }) => search,
-  loader: ({ context, deps }) => Promise.all([context.queryClient.query(raportListQuery(deps)), context.queryClient.query(waliQuery)]),
+  loader: ({ context, deps }) => Promise.all([context.queryClient.ensureQueryData(raportListQuery(deps)), context.queryClient.ensureQueryData(waliQuery)]),
   pendingComponent: () => <Skeleton className="h-96 w-full" />,
   component: Riwayat,
 });
 
 function Riwayat() {
-  const f = Route.useSearch();
+  const f = riwayatRoute.useSearch();
   const navigate = useNavigate({ from: '/riwayat' });
   const { data: rows } = useSuspenseQuery(raportListQuery(f));
   const { data: wali } = useSuspenseQuery(waliQuery);
@@ -102,23 +104,14 @@ function Riwayat() {
 }
 
 function Actions({ r, onPreview, onDelete }: { r: R; onPreview: () => void; onDelete: () => void }) {
-  const pdf = useMutation({
-    mutationFn: () => pdfRaport({ data: { id: r.id } }),
-    onSuccess: async ({ url, filename }) => {
-      const blob = await (await fetch(url)).blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = filename; a.click();
-      URL.revokeObjectURL(a.href);
-    },
-    onError: e => toast.error(e.message),
-  });
+  const cetak = () => {
+    try { cetakRaport(r); } catch (e) { toast.error((e as Error).message); }
+  };
   return (
     <div className="flex justify-end gap-1">
       <Button size="icon" variant="ghost" title="Preview" onClick={onPreview}><Eye className="h-4 w-4" /></Button>
       <Button size="icon" variant="ghost" title="Edit" asChild><Link to="/edit/$id" params={{ id: r.id }}><Pencil className="h-4 w-4" /></Link></Button>
-      <Button size="icon" variant="ghost" title="Download PDF" disabled={pdf.isPending} onClick={() => pdf.mutate()}>
-        {pdf.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-      </Button>
+      <Button size="icon" variant="ghost" title="Download PDF (Simpan sebagai PDF)" onClick={cetak}><Download className="h-4 w-4" /></Button>
       <Button size="icon" variant="ghost" title="Hapus" className="text-destructive" onClick={onDelete}><Trash2 className="h-4 w-4" /></Button>
     </div>
   );

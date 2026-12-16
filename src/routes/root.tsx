@@ -1,21 +1,16 @@
-import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router';
-import { FileText, History, LogOut } from 'lucide-react';
-import { loginHref } from 'zitejs/start';
-import { logout } from 'zitejs/auth';
-import { Button } from '@project/components/ui/button';
+import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router';
+import type { QueryClient } from '@tanstack/react-query';
+import { FileText, History } from 'lucide-react';
+import { Toaster } from '@project/components/ui/sonner';
 import { LOGO_SR } from '../lib/logos';
+import { supabaseReady } from '../lib/supabase';
 
-export const Route = createFileRoute('/_app')({
-  ssr: 'data-only',
-  beforeLoad: ({ context, location }) => {
-    if (!context.user) throw redirect({ href: loginHref(location.href), reloadDocument: true });
-    return { user: context.user };
-  },
+export const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: Layout,
+  errorComponent: ({ error }) => <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">Terjadi kesalahan: {(error as Error).message}</p>,
 });
 
 function Layout() {
-  const { user } = Route.useRouteContext();
   const nav = 'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground';
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary/5 via-background to-secondary/10">
@@ -35,15 +30,15 @@ function Layout() {
             <Link to="/riwayat" className={nav} activeProps={{ className: 'bg-primary/10 !text-primary' }}>
               <History className="h-4 w-4" /> Riwayat File
             </Link>
-            <Button variant="ghost" size="sm" onClick={() => logout()} title={user.email}>
-              <LogOut className="h-4 w-4" />
-            </Button>
           </nav>
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-3 py-5 sm:px-4 sm:py-8">
-        <Outlet />
+        {supabaseReady ? <Outlet /> : (
+          <p className="rounded-lg border p-4 text-sm">Supabase belum diatur. Isi variabel <b>VITE_SUPABASE_URL</b> dan <b>VITE_SUPABASE_ANON_KEY</b> di pengaturan Cloudflare Pages, lalu deploy ulang.</p>
+        )}
       </main>
+      <Toaster />
     </div>
   );
 }

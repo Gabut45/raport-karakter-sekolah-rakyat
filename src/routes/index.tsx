@@ -1,11 +1,13 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createRoute } from '@tanstack/react-router';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { RaportForm } from '../../components/RaportForm';
-import { siswaQuery, waliQuery } from '../../lib/queries';
+import { RaportForm } from '../components/RaportForm';
+import { siswaQuery, waliQuery } from '../lib/queries';
+import { rootRoute } from './root';
 
-export const Route = createFileRoute('/_app/')({
-  head: () => ({ meta: [{ title: 'Isi Raport Karakter' }] }),
-  loader: ({ context }) => Promise.all([context.queryClient.query(siswaQuery), context.queryClient.query(waliQuery)]),
+export const indexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(siswaQuery), context.queryClient.ensureQueryData(waliQuery)]),
   pendingComponent: () => <Skeleton className="h-[600px] w-full" />,
   component: () => (
     <div className="space-y-4">

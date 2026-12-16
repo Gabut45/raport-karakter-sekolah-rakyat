@@ -1,12 +1,14 @@
-import { Config } from 'tailwindcss';
+import type { Config } from 'tailwindcss';
+import animate from 'tailwindcss-animate';
+import typography from '@tailwindcss/typography';
 import defaultTheme from 'tailwindcss/defaultTheme';
 
 const tailwindConfig: Config = {
   darkMode: ['class'],
   content: [
     'src/**/*.{ts,tsx,css}',
-    '../../packages/ui/**/*.{ts,tsx}',
-    '../../packages/components/**/*.{ts,tsx}',
+    
+    
   ],
   theme: {
     extend: {
@@ -113,7 +115,7 @@ const tailwindConfig: Config = {
       },
     },
   },
-  plugins: [require('tailwindcss-animate'), require('@tailwindcss/typography')],
+  plugins: [animate, typography],
 };
 
 export default tailwindConfig;
